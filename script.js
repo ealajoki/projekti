@@ -226,7 +226,6 @@ document.getElementById('laskin').addEventListener('submit', function(event) {
     const palkka = parseFloat(document.getElementById('palkka').value);
     const paiva = document.getElementById('paiva').value;
     const tyyppi = document.getElementById('tyypin').value;
-    const työssaolo = document.getElementById('tyossaolo').value;
     const tulosYksittainen = document.getElementById('tulosYksittainen');
     const arkipyhä = haeArkipyhä(paiva);
 
@@ -238,7 +237,7 @@ document.getElementById('laskin').addEventListener('submit', function(event) {
         return;
     }
 
-    let oikeus = työssaolo !== 'ei-oikeutta';
+    let oikeus = true;
     let korvaustunnit = 7.65;
     let peruste = 'Korvaukseen oikeutettu työssäolo- tai poissaolotilanne.';
 
@@ -268,7 +267,6 @@ document.getElementById('laskin').addEventListener('submit', function(event) {
             tulosYksittainen.classList.add('näkyvissä');
             return;
         }
-        oikeus = työssaolo !== 'ei-oikeutta';
         korvaustunnit = 7.65 * ((tunnit / 13) / 38.25);
         peruste = 'Tarvittaessa työhön tuleva: 3 kuukauden keskiarvon mukainen suhteutus.';
     }
