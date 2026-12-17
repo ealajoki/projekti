@@ -15,71 +15,57 @@
             <div class="form-group">
                 <label for="palkka">Keskituntiansio (€ / tunti)</label>
                 <input type="number" id="palkka" step="0.01" min="0" placeholder="Esim. 18,50" required>
-                <small>Edellisen palkanmaksukauden keskituntiansio. Jos kausi oli vajaa sairauspoissaolon tai muun satunnaisen syyn vuoksi, käytä lähinnä edellisen täyden palkanmaksukauden keskituntiansiota.</small>
             </div>
-
             <div class="form-group">
-                <label for="paiva">Valitse päivä</label>
+                <label for="paiva">Valitse arkipyhä</label>
                 <input type="date" id="paiva" min="2025-01-01" max="2027-12-31" required>
             </div>
-
             <div class="form-group">
                 <label for="tyypin">Työntekijän tyyppi (172 §)</label>
                 <select id="tyypin">
-                    <option value="tavallinen">Tavallinen tuntipalkkainen työntekijä</option>
-                    <option value="osa-aikainen">Osa-aikainen työntekijä (3 mom.)</option>
+                    <option value="tavallinen">Tavallinen tuntipalkkainen</option>
+                    <option value="osa-aikainen">Osa-aikainen</option>
                     <option value="tarvittaessa">Tarvittaessa työhön tuleva (4 mom.)</option>
                 </select>
             </div>
-
             <div class="form-group" id="tyossaoloRyhmä">
-                <label for="tyossaolo">Työssäolo arkipyhää edeltävinä ja seuraavina työpäivinä</label>
+                <label for="tyossaolo">Työssäolo edeltävänä/seuraavana työpäivänä</label>
                 <select id="tyossaolo" required>
-                    <option value="" selected disabled>Valitse työssäolotilanne</option>
+                    <option value="" selected disabled>Valitse tilanne</option>
                     <option value="molemmat">Työssä molempina työpäivinä</option>
                     <option value="edeltava">Työssä vain edeltävänä työpäivänä</option>
                     <option value="seuraava">Työssä vain seuraavana työpäivänä</option>
-                    <option value="poissa-molemmat-palkallinen">Poissa molempina päivinä vuosiloman tai muun palkallisen työvapaan vuoksi</option>
+                    <option value="poissa-molemmat-palkallinen">Poissa molempina palkallisen vapaan vuoksi</option>
                     <option value="poissa-sairaus">TTK-sairauspoissaolo</option>
                     <option value="poissa-hoitovapaa">Tilapäinen hoitovapaa</option>
                     <option value="ei-oikeutta">Muu tilanne</option>
                 </select>
-                <small id="tyossaoloOhje">Jos työssä on vain toisena päivänä, poissaolon toisena päivänä tulee johtua 172 § 2 mom. 2 kohdassa mainitusta tai siihen verrattavasta syystä.</small>
             </div>
-
             <div class="form-group" id="osaAikainenRyhmä" hidden>
                 <label for="osaAikainenTyyppi">Osa-aikaisen työaikamuoto</label>
                 <select id="osaAikainenTyyppi">
-                    <option value="kiintea">Kiinteä säännöllinen viikkotyöaika</option>
+                    <option value="kiintea">Kiinteä viikkotyöaika</option>
                     <option value="vaihteleva">Vaihtuva työaika</option>
                 </select>
-            </div>
-
-            <div class="form-group" id="osaAikainenViikkoRyhmä" hidden>
-                <label for="viikkoaika">Keskimääräinen säännöllinen viikkotyöaika (tuntia)</label>
-                <input type="number" id="viikkoaika" step="any" min="0" value="38.25" placeholder="Esim. 38,25">
-            </div>
-
-            <div class="form-group" id="osaAikainenKkRyhmä" hidden>
-                <label for="osaAikainenKolmenKuukaudenTunnit">Työtunnit yhteensä kolmena edellisenä täytenä kalenterikuukautena</label>
+                <label for="viikkoaika">Viikkotyöaika (tuntia)</label>
+                <input type="number" id="viikkoaika" step="any" min="0" value="38.25">
+                <label for="osaAikainenKolmenKuukaudenTunnit">Vaihtelevan ajan tunnit / 3 kk</label>
                 <input type="number" id="osaAikainenKolmenKuukaudenTunnit" step="any" min="0" placeholder="Esim. 260">
-                <small>Keskiarvo jaetaan viidellä. Esimerkiksi 20 tunnin viikkotyöajasta saadaan 4 tuntia korvausaikaa.</small>
             </div>
-
             <div class="form-group" id="tarvittaessaRyhmä" hidden>
-                <label for="kolmenKuukaudenTunnit">Työtunnit yhteensä kolmena edellisenä kalenterikuukautena</label>
+                <label for="kolmenKuukaudenTunnit">Tunnit yhteensä 3 kk</label>
                 <input type="number" id="kolmenKuukaudenTunnit" step="any" min="0" placeholder="Esim. 78">
             </div>
-
-            <p class="sopimus-tieto">
-                172 § 1 mom.: arkipyhäkorvaus on 7 t 39 min (7,65 h) edellisen palkanmaksukauden keskituntiansion mukaan. Korvaus maksetaan riippumatta siitä, onko työntekijä arkipyhänä työssä vai vapaalla.<br>
-                Työssäolo edeltävänä ja seuraavana työpäivänä koskee erillistä 2 mom. mukaista korvauksen saamisen ehtoa. 4 mom. -tilanteessa TTK-sairauspoissaolo ja tilapäinen hoitovapaa on huomioitu poissaolovaihtoehtoina.<br>
-                Läheiset työpäivät lasketaan valitun arkipyhän ja muun arkipyhän tai viikonlopun perusteella.
-            </p>
-
             <button type="submit">Laske korvaus</button>
         </form>
+        <div id="tulosYksittainen" class="tulos"></div>
 
+        <hr class="osio-viiva">
+        <div class="form-group csv-osio">
+            <label for="csvTiedosto">Valmis arkipyhäkorvauslista (CSV)</label>
+            <input type="file" id="csvTiedosto" accept=".csv,text/csv">
+            <small>CSV-sarakkeet: henro, tunnit, à-hinta ja yhteensä.</small>
+        </div>
         <div id="tulos" class="tulos"></div>
     </div>
 

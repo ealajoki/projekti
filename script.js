@@ -1,3 +1,6 @@
+const csvTiedosto = document.getElementById('csvTiedosto');
+const tulos = document.getElementById('tulos');
+
 const kiinteätArkipyhät = {
     '2025-04-18': 'Pitkäperjantai',
     '2025-04-21': 'Toinen pääsiäispäivä',
@@ -37,206 +40,246 @@ const liikkuvatArkipyhät = {
     '2027-12-26': 'Tapaninpäivä'
 };
 
-const laskin = document.getElementById('laskin');
-const tulos = document.getElementById('tulos');
-const tyypin = document.getElementById('tyypin');
-const osaAikainenRyhmä = document.getElementById('osaAikainenRyhmä');
-const osaAikainenTyyppi = document.getElementById('osaAikainenTyyppi');
-const osaAikainenViikkoRyhmä = document.getElementById('osaAikainenViikkoRyhmä');
-const osaAikainenKkRyhmä = document.getElementById('osaAikainenKkRyhmä');
-const tarvittaessaRyhmä = document.getElementById('tarvittaessaRyhmä');
-const tyossaoloOhje = document.getElementById('tyossaoloOhje');
+function muunnaLuku(arvo) {
+    if (typeof arvo !== 'string') return Number(arvo);
 
-function muuttaaTyypinKenttiä() {
-    osaAikainenRyhmä.hidden = tyypin.value !== 'osa-aikainen';
-    tarvittaessaRyhmä.hidden = tyypin.value !== 'tarvittaessa';
-    muuttaaOsaAikaisenKenttiä();
-    tyossaoloOhje.textContent = tyypin.value === 'tarvittaessa'
-        ? '4 mom.: tarvittaessa työhön tulevalle huomioidaan työ, TTK-sairauspoissaolo tai tilapäinen hoitovapaa arkipyhää edeltävänä tai seuraavana työpäivänä.'
-        : 'Jos työssä on vain toisena päivänä, poissaolon toisena päivänä tulee johtua 172 § 2 mom. 2 kohdassa mainitusta tai siihen verrattavasta syystä. Poissaolo molempina päivinä voi täyttää ehdon, jos se johtuu vuosilomasta tai muusta palkallisesta työvapaasta.';
+    const puhdas = arvo.trim()
+        .replace(/\u00a0/g, '')
+        .replace(/\s/g, '')
+        .replace('€', '')
+        .replace(/\./g, (sisältö, indeksi, teksti) =>
+            teksti.lastIndexOf(',') > indeksi ? '' : sisältö)
+        .replace(',', '.');
+
+    return Number(puhdas);
 }
 
-function muuttaaOsaAikaisenKenttiä() {
-    const vaihteleva = osaAikainenTyyppi.value === 'vaihteleva';
-    osaAikainenViikkoRyhmä.hidden = tyypin.value !== 'osa-aikainen' || vaihteleva;
-    osaAikainenKkRyhmä.hidden = tyypin.value !== 'osa-aikainen' || !vaihteleva;
-}
+function jäsennäCsv(teksti) {
+    const rivit = [];
+    let rivi = [];
+    let solu = '';
+    let lainaus = false;
+    let erotin = teksti.includes(';') ? ';' : ',';
 
-tyypin.addEventListener('change', muuttaaTyypinKenttiä);
-osaAikainenTyyppi.addEventListener('change', muuttaaOsaAikaisenKenttiä);
-muuttaaTyypinKenttiä();
-
-function päivämääräPaikallisena(paiva) {
-    return new Date(`${paiva}T12:00:00`);
-}
-
-function haeArkipyhä(paiva) {
-    if (kiinteätArkipyhät[paiva]) {
-        return kiinteätArkipyhät[paiva];
+    for (let i = 0; i < teksti.length; i++) {
+        const merkki = teksti[i];
+        if (merkki === '"') {
+            if (lainaus && teksti[i + 1] === '"') {
+                solu += '"';
+                i++;
+            } else {
+                lainaus = !lainaus;
+            }
+        } else if (merkki === erotin && !lainaus) {
+            rivi.push(solu.trim());
+            solu = '';
+        } else if ((merkki === '\n' || merkki === '\r') && !lainaus) {
+            if (merkki === '\r' && teksti[i + 1] === '\n') i++;
+            rivi.push(solu.trim());
+            if (rivi.some(arvo => arvo !== '')) rivit.push(rivi);
+            rivi = [];
+            solu = '';
+        } else {
+            solu += merkki;
+        }
     }
 
-    const päivä = päivämääräPaikallisena(paiva);
-    if (liikkuvatArkipyhät[paiva] &&
-        päivä.getDay() >= 1 && päivä.getDay() <= 5) {
-        return liikkuvatArkipyhät[paiva];
-    }
-
-    return null;
+    rivi.push(solu.trim());
+    if (rivi.some(arvo => arvo !== '')) rivit.push(rivi);
+    return rivit;
 }
 
-function palautaLäheisetTyöpäivät(paiva) {
-    const päivä = päivämääräPaikallisena(paiva);
-    const arkipyhäNimi = haeArkipyhä(paiva);
-    if (!arkipyhäNimi) return null;
+function haeSarakkeet(otsikot) {
+    const nimet = otsikot.map(otsikko =>
+        otsikko.toLocaleLowerCase('fi-FI').replace(/\s/g, ''));
 
-    let edeltävä = new Date(päivä);
-    do {
-        edeltävä.setDate(edeltävä.getDate() - 1);
-    } while (edeltävä.getDay() === 0 || edeltävä.getDay() === 6 ||
-        haeArkipyhä(edeltävä.toISOString().slice(0, 10)));
-
-    let seuraava = new Date(päivä);
-    do {
-        seuraava.setDate(seuraava.getDate() + 1);
-    } while (seuraava.getDay() === 0 || seuraava.getDay() === 6 ||
-        haeArkipyhä(seuraava.toISOString().slice(0, 10)));
+    const henkilö = nimet.findIndex(otsikko =>
+        otsikko.includes('henkil') || otsikko.includes('henro') || otsikko.includes('nimi'));
+    const tunnit = nimet.findIndex(otsikko =>
+        otsikko.includes('tunti') || otsikko === 'määrä');
+    const àHinta = nimet.findIndex(otsikko =>
+        otsikko.includes('à-hinta') || otsikko.includes('yksikköhinta') ||
+        otsikko.includes('hinta'));
+    const yhteensä = nimet.findIndex(otsikko =>
+        otsikko.includes('yhteensä') || otsikko.includes('summa'));
 
     return {
-        edeltävä: edeltävä.toISOString().slice(0, 10),
-        seuraava: seuraava.toISOString().slice(0, 10)
+        henkilö: henkilö >= 0 ? henkilö : 0,
+        tunnit: tunnit >= 0 ? tunnit : 1,
+        àHinta: àHinta >= 0 ? àHinta : 2,
+        yhteensä: yhteensä >= 0 ? yhteensä : 3
     };
 }
 
-function muotoilePäivä(paiva) {
-    const [vuosi, kuukausi, päivä] = paiva.split('-');
-    return `${päivä}.${kuukausi}.${vuosi}`;
+function muotoile(arvo) {
+    return arvo.toLocaleString('fi-FI', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
 }
 
-laskin.addEventListener('submit', function(e) {
-    e.preventDefault();
+function suojaaHtml(arvo) {
+    return String(arvo)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
 
-    const palkka = parseFloat(document.getElementById('palkka').value);
-    const paiva = document.getElementById('paiva').value;
-    const työssaolo = document.getElementById('tyossaolo').value;
-    const päivä = päivämääräPaikallisena(paiva);
-    const arkipyhäNimi = haeArkipyhä(paiva);
+csvTiedosto.addEventListener('change', function() {
+    const tiedosto = csvTiedosto.files[0];
+    if (!tiedosto) return;
 
-    if (!Number.isFinite(palkka) || palkka < 0 || Number.isNaN(päivä.getTime())) {
-        tulos.innerHTML = '<p class="huom">Tarkista keskituntiansio ja päivämäärä.</p>';
-        tulos.classList.add('näkyvissä');
-        return;
-    }
+    const lukija = new FileReader();
+    lukija.onload = function(event) {
+        const teksti = event.target.result.replace(/^\uFEFF/, '');
+        const rivit = jäsennäCsv(teksti);
 
-    let html = '';
-    html += `<p><strong>📅 Päivä:</strong> ${paiva}${arkipyhäNimi ? ` — ${arkipyhäNimi}` : ''}</p>`;
-
-    if (!arkipyhäNimi) {
-        html += '<p class="huom">Valittu päivä ei ole KirVES-TES 172 §:n arkipyhä vuonna 2025–2027.</p>';
-        tulos.innerHTML = html;
-        tulos.classList.add('näkyvissä');
-        return;
-    }
-
-    const läheisetTyöpäivät = palautaLäheisetTyöpäivät(paiva);
-    html += `<p><strong>Läheiset työpäivät:</strong> ${muotoilePäivä(läheisetTyöpäivät.edeltävä)} ja ${muotoilePäivä(läheisetTyöpäivät.seuraava)}</p>`;
-    html += `<p><strong>👤 Keskituntiansio:</strong> ${palkka.toFixed(2)} €/h</p>`;
-
-    let oikeus = false;
-    let peruste = '';
-    let korvaustunnit = 7.65;
-
-    if (tyypin.value === 'tavallinen') {
-        if (työssaolo === 'molemmat') {
-            oikeus = true;
-            peruste = '2 mom. 1 kohta: työssä molempina läheisinä työpäivinä.';
-        } else if (työssaolo === 'edeltava' || työssaolo === 'seuraava') {
-            oikeus = true;
-            const työpäivä = työssaolo === 'edeltava' ? 'edeltävänä' : 'seuraavana';
-            peruste = `2 mom. 2 kohta: työssä vain arkipyhää ${työpäivä} työpäivänä. Poissaolon toisena työpäivänä tulee johtua kohdassa mainitusta tai siihen verrattavasta syystä.`;
-        } else if (työssaolo === 'poissa-molemmat-palkallinen') {
-            oikeus = true;
-            peruste = '2 mom. 3 kohta: poissaolo molempina päivinä vuosiloman tai muun palkallisen työvapaan vuoksi.';
-        } else if (työssaolo === 'poissa-sairaus') {
-            oikeus = true;
-            peruste = '2 mom. 2 kohta / TTK-sairauspoissaolo: poissaolon tulee olla sopimuksessa hyväksytty poissaolosyy.';
-        } else if (työssaolo === 'poissa-hoitovapaa') {
-            oikeus = true;
-            peruste = '2 mom. 2 kohta / tilapäinen hoitovapaa: poissaolon tulee olla sopimuksessa hyväksytty poissaolosyy.';
-        } else {
-            peruste = 'Ei 172 § 2 momentin arkipyhäkorvauksen työssäoloedellytystä.';
-        }
-    } else if (tyypin.value === 'osa-aikainen') {
-        if (työssaolo === 'molemmat' || työssaolo === 'edeltava' ||
-            työssaolo === 'seuraava' || työssaolo === 'poissa-molemmat-palkallinen' ||
-            työssaolo === 'poissa-sairaus' || työssaolo === 'poissa-hoitovapaa') {
-
-            if (osaAikainenTyyppi.value === 'kiintea') {
-                const viikkoaika = parseFloat(document.getElementById('viikkoaika').value);
-                if (!Number.isFinite(viikkoaika) || viikkoaika < 0) {
-                    html += '<p class="huom">Anna osa-aikaisen kiinteä säännöllinen viikkotyöaika.</p>';
-                    tulos.innerHTML = html;
-                    tulos.classList.add('näkyvissä');
-                    return;
-                }
-                korvaustunnit = viikkoaika / 5;
-                peruste = `3 mom.: kiinteä viikkotyöaika ${viikkoaika.toFixed(2)} h jaetaan viidellä; korvausaika ${korvaustunnit.toFixed(2)} h. 2 mom. työssäoloehto täyttyy valitun tilanteen mukaan.`;
-            } else {
-                const kolmenKuukaudenTunnit = parseFloat(document.getElementById('osaAikainenKolmenKuukaudenTunnit').value);
-                if (!Number.isFinite(kolmenKuukaudenTunnit) || kolmenKuukaudenTunnit < 0) {
-                    html += '<p class="huom">Anna vaihtelevan työajan työtunnit yhteensä kolmelta täyltä kalenterikuukaudelta.</p>';
-                    tulos.innerHTML = html;
-                    tulos.classList.add('näkyvissä');
-                    return;
-                }
-                const keskimääräinenViikkotyöaika = kolmenKuukaudenTunnit / 13;
-                korvaustunnit = keskimääräinenViikkotyöaika / 5;
-                peruste = `3 mom.: kolmelta kuukaudelta ${kolmenKuukaudenTunnit.toFixed(2)} h, keskimääräinen viikkotyöaika ${keskimääräinenViikkotyöaika.toFixed(2)} h jaetaan viidellä; korvausaika ${korvaustunnit.toFixed(2)} h. 2 mom. työssäoloehto täyttyy valitun tilanteen mukaan.`;
-            }
-            oikeus = true;
-        } else {
-            peruste = 'Ei 172 § 2 momentin arkipyhäkorvauksen työssäoloedellytystä.';
-        }
-    } else if (tyypin.value === 'tarvittaessa') {
-        const kolmenKuukaudenTunnit = parseFloat(document.getElementById('kolmenKuukaudenTunnit').value);
-
-        if (!Number.isFinite(kolmenKuukaudenTunnit) || kolmenKuukaudenTunnit < 0) {
-            html += '<p class="huom">Anna kolmen edellisen kalenterikuukauden työaika yhteensä.</p>';
-            tulos.innerHTML = html;
+        if (rivit.length === 0) {
+            tulos.innerHTML = '<p class="huom">CSV-tiedosto on tyhjä.</p>';
             tulos.classList.add('näkyvissä');
             return;
         }
 
-        if (työssaolo === 'molemmat' || työssaolo === 'edeltava' || työssaolo === 'seuraava' ||
-            työssaolo === 'poissa-sairaus' || työssaolo === 'poissa-hoitovapaa') {
-            const viikkotyöaika = kolmenKuukaudenTunnit / 13;
-            const kerroin = viikkotyöaika / 38.25;
-            oikeus = true;
-            korvaustunnit = 7.65 * kerroin;
-            const poissaoloPeruste = työssaolo === 'poissa-sairaus'
-                ? 'TTK-sairauspoissaolo'
-                : työssaolo === 'poissa-hoitovapaa'
-                    ? 'tilapäinen hoitovapaa'
-                    : 'työ';
-            peruste = `4 mom.: ${poissaoloPeruste} huomioidaan arkipyhää edeltävänä tai seuraavana työpäivänä; 3 kuukauden keskimääräinen viikkotyöaika ${viikkotyöaika.toFixed(2)} h, kerroin ${kerroin.toFixed(4)}.`;
-        } else {
-            peruste = 'Ei 172 § 4 momentin arkipyhäkorvauksen työssäoloedellytystä.';
+        const otsikkorivi = rivit[0].some(solu =>
+            /henro|henkil|nimi|tunti|määrä|hinta|summa|yhteensä/i.test(solu));
+        const sarakkeet = otsikkorivi
+            ? haeSarakkeet(rivit[0])
+            : { henkilö: 0, tunnit: 1, àHinta: 2, yhteensä: 3 };
+        const datarivit = otsikkorivi ? rivit.slice(1) : rivit;
+
+        let html = '<table class="korvaus-taulukko">';
+        html += '<thead><tr><th>Henkilö</th><th>Tunnit</th><th>À-hinta</th><th>Yhteensä</th></tr></thead><tbody>';
+
+        let kokonaisTunnit = 0;
+        let kokonaisSumma = 0;
+        let virheRivit = 0;
+
+        datarivit.forEach((rivi, indeksi) => {
+            const henkilö = rivi[sarakkeet.henkilö] || `Rivi ${indeksi + 1}`;
+            const tunnit = muunnaLuku(rivi[sarakkeet.tunnit]);
+            const àHinta = muunnaLuku(rivi[sarakkeet.àHinta]);
+            const annettuSumma = sarakkeet.yhteensä < rivi.length
+                ? muunnaLuku(rivi[sarakkeet.yhteensä])
+                : NaN;
+            const laskettuSumma = tunnit * àHinta;
+
+            if (!Number.isFinite(tunnit) || !Number.isFinite(àHinta) ||
+                tunnit < 0 || àHinta < 0) {
+                virheRivit++;
+            } else {
+                kokonaisTunnit += tunnit;
+                kokonaisSumma += laskettuSumma;
+            }
+
+            const summaOikein = !Number.isFinite(annettuSumma) ||
+                Math.abs(annettuSumma - laskettuSumma) < 0.005;
+
+            html += '<tr>';
+            html += `<td>${suojaaHtml(henkilö)}</td>`;
+            html += `<td>${Number.isFinite(tunnit) ? muotoile(tunnit) + ' h' : 'Virhe'}</td>`;
+            html += `<td>${Number.isFinite(àHinta) ? muotoile(àHinta) + ' €' : 'Virhe'}</td>`;
+            html += `<td>${Number.isFinite(laskettuSumma) ? '<strong>' + muotoile(laskettuSumma) + ' €</strong>' : 'Virhe'}${summaOikein ? '' : ' (ei täsmää)'}</td>`;
+            html += '</tr>';
+        });
+
+        html += '</tbody><tfoot><tr>';
+        html += '<td><strong>Yhteensä</strong></td>';
+        html += `<td><strong>${muotoile(kokonaisTunnit)} h</strong></td>`;
+        html += '<td></td>';
+        html += `<td><strong>${muotoile(kokonaisSumma)} €</strong></td>`;
+        html += '</tr></tfoot></table>';
+
+        if (virheRivit > 0) {
+            html += `<p class="huom">${virheRivit} riviä ei sisällä kelvollisia tunti- tai à-hintatietoja.</p>`;
         }
-    }
 
-    html += `<p><strong>Peruste:</strong> ${peruste}</p>`;
-    html += '<hr style="margin: 15px 0; border: none; border-top: 1px solid #ddd;">';
+        tulos.innerHTML = html;
+        tulos.classList.add('näkyvissä');
+    };
 
-    if (oikeus) {
-        const korvaus = korvaustunnit * palkka;
-        const tunnit = Math.floor(korvaustunnit);
-        const minuutit = Math.round((korvaustunnit - tunnit) * 60);
-        html += `<p><strong>172 § Arkipyhäkorvaus:</strong> <span class="summa">${korvaus.toFixed(2)} €</span></p>`;
-        html += `<p><strong>Laskennallinen korvausaika:</strong> ${tunnit} t ${minuutit} min</p>`;
-    } else {
-        html += '<p><strong>172 § Arkipyhäkorvaus:</strong> 0,00 €</p>';
-    }
-
-    tulos.innerHTML = html;
-    tulos.classList.add('näkyvissä');
+    lukija.readAsText(tiedosto);
 });
 
+function haeArkipyhä(paiva) {
+    if (kiinteätArkipyhät[paiva]) return kiinteätArkipyhät[paiva];
+    const päivä = new Date(`${paiva}T12:00:00`);
+    if (liikkuvatArkipyhät[paiva] && päivä.getDay() >= 1 && päivä.getDay() <= 5) {
+        return liikkuvatArkipyhät[paiva];
+    }
+    return null;
+}
+
+function päivätäTyypinKenttiä() {
+    const tyypin = document.getElementById('tyypin');
+    document.getElementById('osaAikainenRyhmä').hidden = tyypin.value !== 'osa-aikainen';
+    document.getElementById('tarvittaessaRyhmä').hidden = tyypin.value !== 'tarvittaessa';
+}
+
+document.getElementById('tyypin').addEventListener('change', päivätäTyypinKenttiä);
+päivätäTyypinKenttiä();
+
+document.getElementById('laskin').addEventListener('submit', function(event) {
+    event.preventDefault();
+
+    const palkka = parseFloat(document.getElementById('palkka').value);
+    const paiva = document.getElementById('paiva').value;
+    const tyyppi = document.getElementById('tyypin').value;
+    const työssaolo = document.getElementById('tyossaolo').value;
+    const tulosYksittainen = document.getElementById('tulosYksittainen');
+    const arkipyhä = haeArkipyhä(paiva);
+
+    if (!Number.isFinite(palkka) || palkka < 0 || !arkipyhä) {
+        tulosYksittainen.innerHTML = !arkipyhä
+            ? '<p class="huom">Valittu päivä ei ole 172 §:n arkipyhä vuonna 2025–2027.</p>'
+            : '<p class="huom">Tarkista keskituntiansio.</p>';
+        tulosYksittainen.classList.add('näkyvissä');
+        return;
+    }
+
+    let oikeus = työssaolo !== 'ei-oikeutta';
+    let korvaustunnit = 7.65;
+    let peruste = 'Korvaukseen oikeutettu työssäolo- tai poissaolotilanne.';
+
+    if (tyyppi === 'osa-aikainen') {
+        if (document.getElementById('osaAikainenTyyppi').value === 'kiintea') {
+            const viikkoaika = parseFloat(document.getElementById('viikkoaika').value);
+            if (!Number.isFinite(viikkoaika) || viikkoaika < 0) {
+                tulosYksittainen.innerHTML = '<p class="huom">Anna osa-aikaisen viikkotyöaika.</p>';
+                tulosYksittainen.classList.add('näkyvissä');
+                return;
+            }
+            korvaustunnit = viikkoaika / 5;
+        } else {
+            const tunnit = parseFloat(document.getElementById('osaAikainenKolmenKuukaudenTunnit').value);
+            if (!Number.isFinite(tunnit) || tunnit < 0) {
+                tulosYksittainen.innerHTML = '<p class="huom">Anna 3 kuukauden työajatunnit.</p>';
+                tulosYksittainen.classList.add('näkyvissä');
+                return;
+            }
+            korvaustunnit = (tunnit / 13) / 5;
+        }
+        peruste = 'Osa-aikainen työntekijä: viikkotyöaika jaettuna viidellä.';
+    } else if (tyyppi === 'tarvittaessa') {
+        const tunnit = parseFloat(document.getElementById('kolmenKuukaudenTunnit').value);
+        if (!Number.isFinite(tunnit) || tunnit < 0) {
+            tulosYksittainen.innerHTML = '<p class="huom">Anna 3 kuukauden työajatunnit.</p>';
+            tulosYksittainen.classList.add('näkyvissä');
+            return;
+        }
+        oikeus = työssaolo !== 'ei-oikeutta';
+        korvaustunnit = 7.65 * ((tunnit / 13) / 38.25);
+        peruste = 'Tarvittaessa työhön tuleva: 3 kuukauden keskiarvon mukainen suhteutus.';
+    }
+
+    if (!oikeus) peruste = 'Ei 172 §:n työssäoloedellytystä.';
+    const korvaus = oikeus ? korvaustunnit * palkka : 0;
+
+    tulosYksittainen.innerHTML =
+        `<p><strong>Päivä:</strong> ${paiva} — ${arkipyhä}</p>` +
+        `<p><strong>Peruste:</strong> ${peruste}</p>` +
+        `<p><strong>172 § arkipyhäkorvaus:</strong> <span class="summa">${muotoile(korvaus)} €</span></p>` +
+        `<p><strong>Laskennallinen aika:</strong> ${muotoile(korvaustunnit)} h</p>`;
+    tulosYksittainen.classList.add('näkyvissä');
+});
