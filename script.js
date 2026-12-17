@@ -42,10 +42,14 @@ const tulos = document.getElementById('tulos');
 const tyypin = document.getElementById('tyypin');
 const osaAikainenRyhmä = document.getElementById('osaAikainenRyhmä');
 const tarvittaessaRyhmä = document.getElementById('tarvittaessaRyhmä');
+const tyossaoloOhje = document.getElementById('tyossaoloOhje');
 
 function muuttaaTyypinKenttiä() {
     osaAikainenRyhmä.hidden = tyypin.value !== 'osa-aikainen';
     tarvittaessaRyhmä.hidden = tyypin.value !== 'tarvittaessa';
+    tyossaoloOhje.textContent = tyypin.value === 'tarvittaessa'
+        ? '4 mom.: tarvittaessa työhön tulevalle korvaus maksetaan, jos hän on ollut työssä arkipyhää edeltävänä tai seuraavana työpäivänä.'
+        : 'Jos työssä on vain toisena päivänä, poissaolon toisena päivänä tulee johtua 172 § 2 mom. 2 kohdassa mainitusta tai siihen verrattavasta syystä. Poissaolo molempina päivinä voi täyttää ehdon, jos se johtuu vuosilomasta tai muusta palkallisesta työvapaasta.';
 }
 
 tyypin.addEventListener('change', muuttaaTyypinKenttiä);
@@ -103,9 +107,13 @@ laskin.addEventListener('submit', function(e) {
         if (työssaolo === 'molemmat') {
             oikeus = true;
             peruste = '2 mom. 1 kohta: työssä molempina läheisinä työpäivinä.';
-        } else if (työssaolo === 'edeltava') {
+        } else if (työssaolo === 'edeltava' || työssaolo === 'seuraava') {
             oikeus = true;
-            peruste = '2 mom. 2 kohta: työssä arkipyhää edeltävänä työpäivänä. Seuraavan työpäivän poissaolon tulee johtua kohdassa mainitusta tai siihen verrattavasta syystä.';
+            const työpäivä = työssaolo === 'edeltava' ? 'edeltävänä' : 'seuraavana';
+            peruste = `2 mom. 2 kohta: työssä vain arkipyhää ${työpäivä} työpäivänä. Poissaolon toisena työpäivänä tulee johtua kohdassa mainitusta tai siihen verrattavasta syystä.`;
+        } else if (työssaolo === 'poissa-molemmat-palkallinen') {
+            oikeus = true;
+            peruste = '2 mom. 3 kohta: poissaolo molempina päivinä vuosiloman tai muun palkallisen työvapaan vuoksi.';
         } else {
             peruste = 'Ei 172 § 2 momentin arkipyhäkorvauksen työssäoloedellytystä.';
         }
@@ -119,9 +127,14 @@ laskin.addEventListener('submit', function(e) {
             return;
         }
 
-        oikeus = true;
-        korvaustunnit = Math.min(38.25, viikkoaika) / 5;
-        peruste = '3 mom.: korvaus on keskimääräinen säännöllinen viikkotyöaika jaettuna viidellä; 2 mom. edellytys oletetaan valitun vaihtoehdon perusteella täyttyväksi.';
+        if (työssaolo === 'molemmat' || työssaolo === 'edeltava' ||
+            työssaolo === 'seuraava' || työssaolo === 'poissa-molemmat-palkallinen') {
+            oikeus = true;
+            korvaustunnit = Math.min(38.25, viikkoaika) / 5;
+            peruste = '3 mom.: korvaus on keskimääräinen säännöllinen viikkotyöaika jaettuna viidellä; 2 mom. työssäoloehto täyttyy valitun tilanteen mukaan.';
+        } else {
+            peruste = 'Ei 172 § 2 momentin arkipyhäkorvauksen työssäoloedellytystä.';
+        }
     } else if (tyypin.value === 'tarvittaessa') {
         const kolmenKuukaudenTunnit = parseFloat(document.getElementById('kolmenKuukaudenTunnit').value);
 
@@ -132,11 +145,15 @@ laskin.addEventListener('submit', function(e) {
             return;
         }
 
-        const viikkotyöaika = kolmenKuukaudenTunnit / 13;
-        const kerroin = viikkotyöaika / 38.25;
-        oikeus = true;
-        korvaustunnit = 7.65 * kerroin;
-        peruste = `4 mom.: työssä arkipyhää edeltävänä työpäivänä; 3 kuukauden keskimääräinen viikkotyöaika ${viikkotyöaika.toFixed(2)} h, kerroin ${kerroin.toFixed(4)}.`;
+        if (työssaolo === 'molemmat' || työssaolo === 'edeltava' || työssaolo === 'seuraava') {
+            const viikkotyöaika = kolmenKuukaudenTunnit / 13;
+            const kerroin = viikkotyöaika / 38.25;
+            oikeus = true;
+            korvaustunnit = 7.65 * kerroin;
+            peruste = `4 mom.: työtä on tehty arkipyhää edeltävänä tai seuraavana työpäivänä; 3 kuukauden keskimääräinen viikkotyöaika ${viikkotyöaika.toFixed(2)} h, kerroin ${kerroin.toFixed(4)}.`;
+        } else {
+            peruste = 'Ei 172 § 4 momentin arkipyhäkorvauksen työssäoloedellytystä.';
+        }
     }
 
     html += `<p><strong>Peruste:</strong> ${peruste}</p>`;

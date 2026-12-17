@@ -32,23 +32,27 @@
             </div>
 
             <div class="form-group" id="tyossaoloRyhmä">
-                <label for="tyossaolo">Työssäolo edeltävänä ja seuraavana työpäivänä (2 mom.)</label>
-                <select id="tyossaolo">
+                <label for="tyossaolo">Työssäolo arkipyhää edeltävinä ja seuraavina työpäivinä</label>
+                <select id="tyossaolo" required>
+                    <option value="" selected disabled>Valitse työssäolotilanne</option>
                     <option value="molemmat">Työssä molempina työpäivinä</option>
-                    <option value="edeltava">Työssä vain edeltävänä päivänä</option>
+                    <option value="edeltava">Työssä vain edeltävänä työpäivänä</option>
+                    <option value="seuraava">Työssä vain seuraavana työpäivänä</option>
+                    <option value="poissa-molemmat-palkallinen">Poissa molempina päivinä vuosiloman tai muun palkallisen työvapaan vuoksi</option>
+                    <option value="ei-oikeutta">Muu tilanne</option>
                 </select>
-                <small>Vain edeltävänä päivänä työskentely edellyttää, että poissaolo seuraavana työpäivänä johtuu 172 § 2 mom. 2 kohdassa mainitusta tai siihen verrattavasta syystä.</small>
+                <small id="tyossaoloOhje">Jos työssä on vain toisena päivänä, poissaolon toisena päivänä tulee johtua 172 § 2 mom. 2 kohdassa mainitusta tai siihen verrattavasta syystä.</small>
             </div>
 
             <div class="form-group" id="osaAikainenRyhmä" hidden>
                 <label for="viikkoaika">Keskimääräinen säännöllinen viikkotyöaika (tuntia)</label>
-                <input type="number" id="viikkoaika" step="0.25" min="0" placeholder="Esim. 30">
+                <input type="number" id="viikkoaika" step="any" min="0" placeholder="Esim. 30">
                 <small>Käytä kolmelta edelliseltä kalenterikuukaudelta laskettua keskimäärää, jos aika vaihtelee viikoittain.</small>
             </div>
 
             <div class="form-group" id="tarvittaessaRyhmä" hidden>
                 <label for="kolmenKuukaudenTunnit">Työtunnit yhteensä kolmena edellisenä kalenterikuukautena</label>
-                <input type="number" id="kolmenKuukaudenTunnit" step="0.25" min="0" placeholder="Esim. 78">
+                <input type="number" id="kolmenKuukaudenTunnit" step="any" min="0" placeholder="Esim. 78">
             </div>
 
             <p class="sopimus-tieto">
