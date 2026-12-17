@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KirVES-TES:n korvauslaskuri</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>KirVES-TES:n korvauslaskuri</h1>
+        <p class="subtitle">KirVES-TES 172 § -arkipyhäkorvaus</p>
+
+        <form id="laskin">
+            <div class="form-group">
+                <label for="palkka">Keskituntiansio (€ / tunti)</label>
+                <input type="number" id="palkka" step="0.01" min="0" placeholder="Esim. 18,50" required>
+            </div>
+
+            <div class="form-group">
+                <label for="paiva">Valitse päivä</label>
+                <input type="date" id="paiva" min="2025-01-01" max="2027-12-31" required>
+            </div>
+
+            <div class="form-group">
+                <label for="tyypin">Työntekijän tyyppi (172 §)</label>
+                <select id="tyypin">
+                    <option value="tavallinen">Tavallinen tuntipalkkainen työntekijä</option>
+                    <option value="osa-aikainen">Osa-aikainen työntekijä (3 mom.)</option>
+                    <option value="tarvittaessa">Tarvittaessa työhön tuleva (4 mom.)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="tyossaoloRyhmä">
+                <label for="tyossaolo">Työssäolo edeltävänä ja seuraavana työpäivänä (2 mom.)</label>
+                <select id="tyossaolo">
+                    <option value="molemmat">Työssä molempina työpäivinä</option>
+                    <option value="edeltava">Työssä vain edeltävänä päivänä</option>
+                </select>
+                <small>Vain edeltävänä päivänä työskentely edellyttää, että poissaolo seuraavana työpäivänä johtuu 172 § 2 mom. 2 kohdassa mainitusta tai siihen verrattavasta syystä.</small>
+            </div>
+
+            <div class="form-group" id="osaAikainenRyhmä" hidden>
+                <label for="viikkoaika">Keskimääräinen säännöllinen viikkotyöaika (tuntia)</label>
+                <input type="number" id="viikkoaika" step="0.25" min="0" placeholder="Esim. 30">
+                <small>Käytä kolmelta edelliseltä kalenterikuukaudelta laskettua keskimäärää, jos aika vaihtelee viikoittain.</small>
+            </div>
+
+            <div class="form-group" id="tarvittaessaRyhmä" hidden>
+                <label for="kolmenKuukaudenTunnit">Työtunnit yhteensä kolmena edellisenä kalenterikuukautena</label>
+                <input type="number" id="kolmenKuukaudenTunnit" step="0.25" min="0" placeholder="Esim. 78">
+            </div>
+
+            <p class="sopimus-tieto">
+                172 § 1 mom.: arkipyhäkorvaus on 7 t 39 min (7,65 h) edellisen palkanmaksukauden keskituntiansion mukaan. Korvaus maksetaan riippumatta siitä, onko työntekijä arkipyhänä työssä vai vapaalla.<br>
+                Työssäolo edeltävänä ja seuraavana työpäivänä koskee erillistä 2 mom. mukaista korvauksen saamisen ehtoa.
+            </p>
+
+            <button type="submit">Laske korvaus</button>
+        </form>
+
+        <div id="tulos" class="tulos"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
