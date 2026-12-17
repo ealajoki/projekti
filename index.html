@@ -35,7 +35,7 @@
                     <option value="vaihteleva">Vaihtuva työaika</option>
                 </select>
                 <label for="viikkoaika">Viikkotyöaika (tuntia)</label>
-                <input type="number" id="viikkoaika" step="any" min="0" value="38.25">
+                <input type="number" id="viikkoaika" step="any" inputmode="decimal" min="0" value="38.25" placeholder="Esim. 37,25">
                 <label for="osaAikainenKolmenKuukaudenTunnit">Vaihtelevan ajan tunnit / 3 kk</label>
                 <input type="number" id="osaAikainenKolmenKuukaudenTunnit" step="any" min="0" placeholder="Esim. 260">
             </div>
@@ -47,13 +47,6 @@
         </form>
         <div id="tulosYksittainen" class="tulos"></div>
 
-        <hr class="osio-viiva">
-        <div class="form-group csv-osio">
-            <label for="csvTiedosto">Valmis arkipyhäkorvauslista (CSV)</label>
-            <input type="file" id="csvTiedosto" accept=".csv,text/csv">
-            <small>CSV-sarakkeet: henro, tunnit, à-hinta ja yhteensä.</small>
-        </div>
-        <div id="tulos" class="tulos"></div>
     </div>
 
     <script src="script.js"></script>
